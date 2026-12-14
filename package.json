@@ -1,6 +1,6 @@
 {
   "name": "@sebastienelet/proof-integrity-review",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Proof integrity review skill and optional content-bound receipt CLI.",
   "license": "BSD-2-Clause",
   "type": "module",
@@ -38,8 +38,8 @@
     "native/*"
   ],
   "optionalDependencies": {
-    "@sebastienelet/proof-integrity-review-darwin-arm64": "0.0.1",
-    "@sebastienelet/proof-integrity-review-linux-x64-gnu": "0.0.1"
+    "@sebastienelet/proof-integrity-review-darwin-arm64": "0.0.2",
+    "@sebastienelet/proof-integrity-review-linux-x64-gnu": "0.0.2"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

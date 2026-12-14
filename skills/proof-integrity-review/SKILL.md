@@ -88,5 +88,5 @@ its absence does not block the default audit.
 - Never replace a relevant negative witness with a declaration mirror or receipt-schema test.
 - Never require a CLI, epoch or receipt for the default audit; require them only for the explicitly
   requested structured path, without weakening its validation.
-- Preserve `code-enforcement` for implementing controls and `design-claim-audit` for architectural
+- Preserve `codebase-design` for implementing controls and `design-claim-audit` for architectural
   or domain claims; this skill owns changed verification mechanisms only.
