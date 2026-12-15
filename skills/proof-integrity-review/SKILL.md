@@ -26,7 +26,8 @@ or compose it during an authorized review of changed verification behavior. For 
 `Audit the CI change that removes a test-discovery step.` Ordinary installer readiness checks
 remain outside this audit when they leave verification unchanged.
 
-Use `assertledger` for requested qualification of a regression test against a declared fault.
+Qualification of a regression test against a declared fault is outside this audit when no
+verification mechanism changes.
 Read [references/cli.md](references/cli.md) only when a structured receipt is explicitly requested
 by the user or an established external workflow. The bundled CLI remains available under `scripts/`;
 its absence does not block the default audit.
@@ -88,5 +89,5 @@ its absence does not block the default audit.
 - Never replace a relevant negative witness with a declaration mirror or receipt-schema test.
 - Never require a CLI, epoch or receipt for the default audit; require them only for the explicitly
   requested structured path, without weakening its validation.
-- Preserve `codebase-design` for implementing controls and `design-claim-audit` for architectural
-  or domain claims; this skill owns changed verification mechanisms only.
+- This skill owns changed verification mechanisms only; implementing controls and architectural
+  or domain claims are out of scope.

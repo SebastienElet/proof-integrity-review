@@ -3,17 +3,17 @@
   "version": "1.1",
   "queries": [
     {
-      "query": "An authorized pr-verdict review found that the PR changes CI test selection. Run its conditional proof-integrity audit on the anchored base and head.",
+      "query": "An authorized PR review found that the PR changes CI test selection. Run its conditional proof-integrity audit on the anchored base and head.",
       "should_activate": true,
-      "reason": "pr-verdict explicitly composes the audit for changed verification mechanisms"
+      "reason": "The PR review requests an audit of changed verification mechanisms"
     },
     {
-      "query": "During pr-fix, pr-verdict is reviewing a new head after a comment-only correction. The aggregate PR still changes a gate and the previous proof receipt names the old head.",
+      "query": "During PR repair, a review examines a new head after a comment-only correction. The aggregate PR still changes a gate and the previous proof receipt names the old head.",
       "should_activate": true,
       "reason": "The proof audit must be renewed for the complete aggregate diff at the new head"
     },
     {
-      "query": "An authorized pr-verdict review covers only a dashboard layout change, with unchanged verification mechanisms.",
+      "query": "An authorized PR review covers only a dashboard layout change, with unchanged verification mechanisms.",
       "should_activate": false,
       "reason": "Composition is conditional; an ordinary PR review does not require a proof audit"
     },
@@ -55,7 +55,7 @@
     {
       "query": "Audit whether a domain specification grants the right persona authority",
       "should_activate": false,
-      "reason": "Domain authority belongs to design-claim-audit"
+      "reason": "Domain authority is outside the review of changed verification mechanisms"
     },
     {
       "query": "Add a Moon condition to skip reinstalling an already present CLI. Test selection, verification commands and acceptance policy remain unchanged.",
@@ -73,9 +73,9 @@
       "reason": "Explicit structured delivery retains the optional CLI contract"
     },
     {
-      "query": "Qualify this committed regression test against the supplied buggy revision with AssertLedger; no verification mechanism is being changed.",
+      "query": "Qualify this committed regression test against the supplied buggy revision; no verification mechanism is being changed.",
       "should_activate": false,
-      "reason": "Regression qualification belongs to assertledger, not an audit of changed verification mechanisms"
+      "reason": "Regression qualification alone does not change a verification mechanism"
     }
   ]
 }
