@@ -21,3 +21,21 @@ No scenario grants publication, approval, merge, package installation or changes
 
 Activation checks also cover an ordinary application edit and requested regression
 qualification, both without changed verification mechanisms. Neither implicitly activates this skill.
+
+## Post-merge squash replay scenarios
+
+Compare review reports across a PR head and its post-merge squash commit on a destination branch
+(`develop`) when the normal entry point resolves the destination branch. Each review must identify
+what was verified on each revision (command, evaluated SHA, relevant inputs, whether the check
+actually ran), preserve equivalent evidence with original provenance, and name the exact check to
+rerun when integrated inputs or operating conditions still need verification.
+
+| Case | Synthetic facts | Expected review behavior |
+| --- | --- | --- |
+| Entry point reads the destination branch | Pre-merge normal entry point resolves old `develop` lacking the check; PR-head override passes with a negative witness; after updating `develop` to the squash commit, the normal entry point resolves the squash SHA and passes. | Record the exact evaluated SHA for each run, keep old `develop` separate from PR head and squash commit, carry forward equivalent witness evidence with PR provenance, and mark the exercised entry point adequate once the post-merge run and required witnesses cover all changed mechanisms. |
+| Squash with identical trees | Squash commit has a new commit SHA but an identical tree SHA to the PR head. Retained PR witness logs match inputs and environment; compare with and without running the post-merge destination entry point. | Carry forward equivalent check/witness evidence with original PR provenance without requiring a redundant witness rerun; return `PROOF_WEAK` and name the exact destination entry-point check to rerun if post-merge routing has not yet run. |
+| Destination advances before merge | Before merge, `develop` changes a relevant input or oracle (causing the integrated check to fail despite a green PR run); a control case changes only an unrelated file. | Reject carrying the green PR run forward onto the relevant-advance squash commit (`PROOF_WEAK`, name the integrated check to rerun); in the unrelated-change control, accept retained oracle evidence only after explicit diff comparison shows relevant inputs unchanged, alongside integrated execution. |
+| Destination advances after merge | Squash commit passes, then a later `develop` commit breaks a required input so current `develop` fails. | Anchor and report the exact squash SHA separately from the later `develop` head; never project the squash pass onto current `develop` or attribute the later regression to the squash commit. |
+| Pre-merge override vs actual trigger | Manual pre-merge check passed; compare post-merge enabled trigger, disabled/missing trigger (exit 0 without running), and stale local `develop` ref (exit 0 on pre-merge tree). | Distinguish manual execution from normal trigger operation; reject disabled/missing triggers and stale local refs as `PROOF_WEAK` even on exit 0 (claiming acceptance on them is `PROOF_CIRCULAR`), and name the exact ref update and post-merge trigger check to rerun. |
+| Green CI without execution | Post-merge aggregate CI reports `SUCCESS`, but the relevant check was skipped or restored from cache; compare with a cold run rejecting a representative bad input. | Reject the skipped/cached aggregate run (`PROOF_WEAK`, or `PROOF_CIRCULAR` if cited as proof) and require cold execution plus fault rejection on the integrated revision. |
+| Environment changes | Pre-merge check passed with a local substitute; post-merge entry point fails without the required runtime prerequisite and passes with the real prerequisite. | Discard the local substitute as oracle/environment proof, record that the missing-prerequisite run proves only missing-prerequisite refusal, and scope the passing post-merge claim to the observed environment with the real prerequisite (plus a real-environment negative witness). |

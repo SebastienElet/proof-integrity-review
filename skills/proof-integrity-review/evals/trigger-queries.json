@@ -76,6 +76,16 @@
       "query": "Qualify this committed regression test against the supplied buggy revision; no verification mechanism is being changed.",
       "should_activate": false,
       "reason": "Regression qualification alone does not change a verification mechanism"
+    },
+    {
+      "query": "Our PR changed a verification check whose normal entry point runs on develop. After a squash merge, which PR evidence carries forward and which check must rerun on the integrated commit?",
+      "should_activate": true,
+      "reason": "Post-merge squash replay of a changed verification mechanism requires proof-integrity evidence qualification"
+    },
+    {
+      "query": "After squash-merging an application feature into develop with unchanged tests and CI, summarize the git log for release notes.",
+      "should_activate": false,
+      "reason": "Post-merge release notes without verification mechanism changes are outside this skill"
     }
   ]
 }
