@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeSet, path::Path};
 
 pub fn gate(epoch: &Epoch, receipt: &Receipt, policy_root: &Path) -> Result<Value> {
-    repository::current(epoch, policy_root)?;
+    let policy = repository::current(epoch, policy_root)?;
     if receipt.schema_version != VERSION
         || receipt.predicate_type != PREDICATE
         || receipt.subject_digest != epoch.subject_digest
@@ -31,7 +31,6 @@ pub fn gate(epoch: &Epoch, receipt: &Receipt, policy_root: &Path) -> Result<Valu
         return Err("explicit security obligation requires evidenced technical isolation".into());
     }
     let high = claims::claims(epoch, receipt)?;
-    let policy = content::policy(policy_root)?;
     let mut witnessed = BTreeSet::new();
     for witness in &receipt.witnesses {
         if !high.contains_key(witness.claim_id.as_str())

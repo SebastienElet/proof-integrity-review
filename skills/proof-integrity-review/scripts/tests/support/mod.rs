@@ -38,7 +38,7 @@ pub fn git(root: &Path, args: &[&str]) -> Result {
     Ok(())
 }
 pub struct Fixture {
-    pub directory: TempDir,
+    directory: TempDir,
 }
 impl Fixture {
     pub fn new() -> Result<Self> {
@@ -77,8 +77,8 @@ impl Fixture {
     pub fn root(&self) -> &Path {
         self.directory.path()
     }
-    pub fn epoch(&self) -> Result<Value> {
-        let output = cli(&[
+    pub fn epoch_output(&self) -> Result<Output> {
+        cli(&[
             "epoch",
             "--repository",
             self.root().to_str().ok_or("path")?,
@@ -88,7 +88,10 @@ impl Fixture {
             "HEAD",
             "--policy-root",
             self.root().join("policy").to_str().ok_or("path")?,
-        ])?;
+        ])
+    }
+    pub fn epoch(&self) -> Result<Value> {
+        let output = self.epoch_output()?;
         assert!(
             output.status.success(),
             "{}",
@@ -126,11 +129,7 @@ pub fn receipt(epoch: &Value) -> Result<Value> {
         let targets = json!([{"scope":"repository","path":"Makefile","before_content":"new","after_content":"bad","before_digest":digest(b"new"),"after_digest":digest(b"bad")}]);
         let mutant = json!({"description":"remove refusal", "targets":targets});
         let mutant_digest = bound(&mutant)?;
-        let subject = epoch
-            .get("subject_digest")
-            .and_then(Value::as_str)
-            .ok_or("subject")?;
-        let evidence = json!({"provenance":{"origin":"reviewer","artifact":"fixture trace","input_basis":"unchanged fixture inputs","environment":"test host"},"command":"fixture-declaration-only", "expected_failure":"invalid input rejected", "red_exit_code":1,"red_stdout":format!("invalid input rejected\nPROOF_RED:{id}:{mutant_digest}\n"),"red_stderr":"","green_exit_code":0,"green_stdout":format!("PROOF_GREEN:{id}:{subject}\n"),"green_stderr":"","targets_digest":bound(&targets)?,"injection_mode":"file-overlay"});
+        let evidence = json!({"provenance":{"origin":"reviewer","artifact":"fixture trace","input_basis":"unchanged fixture inputs","environment":"test host"},"command":"fixture-declaration-only", "expected_failure":"invalid input rejected", "red_exit_code":1,"red_stdout":"invalid input rejected\n","red_stderr":"","green_exit_code":0,"green_stdout":"all tests passed\n","green_stderr":"","targets_digest":bound(&targets)?,"injection_mode":"file-overlay"});
         witnesses.push(json!({"claim_id":id,"mutant_digest":mutant_digest,"mutant":mutant,"red_exit_code":1,"green_exit_code":0,"artifact_digest":bound(&evidence)?,"evidence":evidence}));
     }
     for path in epoch
@@ -159,11 +158,6 @@ pub fn set(value: &mut Value, pointer: &str, replacement: Value) -> Result {
 }
 
 pub fn rebind(receipt: &mut Value) -> Result {
-    let subject = receipt
-        .get("subject_digest")
-        .and_then(Value::as_str)
-        .ok_or("subject")?
-        .to_string();
     let witnesses = receipt
         .get_mut("witnesses")
         .and_then(Value::as_array_mut)
@@ -174,26 +168,6 @@ pub fn rebind(receipt: &mut Value) -> Result {
         let targets_digest = bound(mutant.get("targets").ok_or("targets")?)?;
         set(witness, "/mutant_digest", json!(mutant_digest))?;
         set(witness, "/evidence/targets_digest", json!(targets_digest))?;
-        let id = witness
-            .get("claim_id")
-            .and_then(Value::as_str)
-            .ok_or("id")?;
-        set(
-            witness,
-            "/evidence/red_stdout",
-            json!(format!(
-                "invalid input rejected\nPROOF_RED:{id}:{mutant_digest}\n"
-            )),
-        )?;
-        let id = witness
-            .get("claim_id")
-            .and_then(Value::as_str)
-            .ok_or("id")?;
-        set(
-            witness,
-            "/evidence/green_stdout",
-            json!(format!("PROOF_GREEN:{id}:{subject}\n")),
-        )?;
         let evidence_digest = bound(witness.get("evidence").ok_or("evidence")?)?;
         set(witness, "/artifact_digest", json!(evidence_digest))?;
     }

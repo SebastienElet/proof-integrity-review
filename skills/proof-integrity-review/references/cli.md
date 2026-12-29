@@ -122,6 +122,11 @@ these, including whether a claimed low impact hides a critical guarantee or modi
 essential evidence blocks; bounded limits remain in `limitations`. Reuse prior raw execution only
 after comparing relevant source, oracle, configuration, dependency, environment and integration
 inputs. Generate current bindings without rewriting the original logs or claiming a new execution.
+After a squash merge, generate a fresh epoch for the integrated commit rather than reusing the PR
+epoch; when `head_tree_sha` (or all relevant `input_states`) and operating conditions match, bind
+retained verbatim PR logs with `origin: "retained"`, the original commit provenance and that
+comparison. Anchor an exact historical squash commit on a checkout of that commit so a later
+destination head is never conflated with it.
 
 Mutation targets distinguish `repository`, `policy`, and `fixture` scopes. Exact UTF-8 content and
 canonical relative paths bind their before/after states; fixture-only evidence cannot establish a

@@ -234,15 +234,7 @@ fn refuses_policy_root_missing_any_essential_owned_source() -> Result {
         if path.exists() {
             fs::remove_file(path)?;
         }
-        let output = cli(&[
-            "epoch",
-            "--repository",
-            fixture.root().to_str().ok_or("path")?,
-            "--base",
-            "base",
-            "--policy-root",
-            fixture.root().join("policy").to_str().ok_or("path")?,
-        ])?;
+        let output = fixture.epoch_output()?;
         assert!(
             !output.status.success(),
             "accepted incomplete policy missing {missing}"

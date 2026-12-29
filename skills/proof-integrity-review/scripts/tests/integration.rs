@@ -38,7 +38,10 @@ fn refuses_malformed_and_incomplete_receipts() -> Result {
         ("/witnesses/0/red_exit_code", json!(true)),
         ("/witnesses/0/green_exit_code", json!(1)),
         ("/witnesses/0/mutant_digest", json!("stale")),
-        ("/witnesses/0/evidence/green_stdout", json!("forged marker")),
+        (
+            "/witnesses/0/evidence/green_stdout",
+            json!("tampered output\n"),
+        ),
         ("/witnesses/0/mutant/targets/0/path", json!("../Makefile")),
     ];
     for (pointer, replacement) in cases {
@@ -113,18 +116,7 @@ fn refuses_hidden_index_flags() -> Result {
     for flag in ["--assume-unchanged", "--skip-worktree"] {
         let fixture = Fixture::new()?;
         git(fixture.root(), &["update-index", flag, "Makefile"])?;
-        let output = cli(&[
-            "epoch",
-            "--repository",
-            fixture.root().to_str().ok_or("path")?,
-            "--base",
-            "base",
-            "--head",
-            "HEAD",
-            "--policy-root",
-            fixture.root().join("policy").to_str().ok_or("path")?,
-        ])?;
-        assert!(!output.status.success());
+        assert!(!fixture.epoch_output()?.status.success());
     }
     Ok(())
 }
@@ -160,17 +152,7 @@ fn refuses_tracked_paths_read_as_pathspec_magic_or_drive_prefix() -> Result {
     for path in [":magic", ":(glob)x", ":/x", "c:x", "C:/x"] {
         let fixture = Fixture::new()?;
         commit_file(&fixture, path)?;
-        let output = cli(&[
-            "epoch",
-            "--repository",
-            fixture.root().to_str().ok_or("path")?,
-            "--base",
-            "base",
-            "--head",
-            "HEAD",
-            "--policy-root",
-            fixture.root().join("policy").to_str().ok_or("path")?,
-        ])?;
+        let output = fixture.epoch_output()?;
         let diagnostic = format!(
             "{}{}",
             String::from_utf8_lossy(&output.stdout),
@@ -213,5 +195,30 @@ fn digest_hashes_raw_bytes_and_strict_canonical_json() -> Result {
             .status
             .success()
     );
+    Ok(())
+}
+
+#[test]
+fn digest_refuses_non_regular_and_oversized_inputs() -> Result {
+    let directory = tempfile::tempdir()?;
+    let regular = directory.path().join("input");
+    fs::write(&regular, b"abc")?;
+    let oversized = directory.path().join("oversized");
+    fs::File::create(&oversized)?.set_len(32 * 1024 * 1024 + 1)?;
+    let mut rejected = vec![directory.path().to_path_buf(), oversized];
+    #[cfg(unix)]
+    {
+        let link = directory.path().join("link");
+        std::os::unix::fs::symlink(&regular, &link)?;
+        rejected.push(link);
+    }
+    for path in rejected {
+        let output = cli(&["digest", "--file", path.to_str().ok_or("path")?])?;
+        assert!(
+            !output.status.success(),
+            "accepted raw digest input {}",
+            path.display()
+        );
+    }
     Ok(())
 }

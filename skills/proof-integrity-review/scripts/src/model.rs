@@ -49,7 +49,7 @@ pub struct Epoch {
     pub policy_digest: String,
     pub classifier: Classification,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Receipt {
     pub schema_version: u32,
@@ -60,36 +60,43 @@ pub struct Receipt {
     pub auditor: Auditor,
     pub claims: Vec<Claim>,
     pub witnesses: Vec<Witness>,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub limitations: Vec<String>,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Auditor {
     pub host: String,
     pub session_id: String,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub fresh_session: Affirmed,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub forked: Denied,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub persistent_memory: Capability,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub author_independent: Affirmed,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub independent_first_pass: Affirmed,
     pub sandbox_mode: String,
+    #[expect(dead_code, reason = "validated during strict JSON deserialization")]
     pub write_tools_enabled: Capability,
     pub isolation: Option<Isolation>,
 }
-#[derive(Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Deserialize, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum Capability {
     Known(bool),
     Unknown,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Isolation {
     pub requirement: String,
     pub enforced: Capability,
     pub evidence: String,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Claim {
     pub id: String,
@@ -112,7 +119,7 @@ pub struct Observation {
     pub input_basis: String,
     pub environment: String,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Witness {
     pub claim_id: String,
@@ -155,8 +162,8 @@ pub struct Evidence {
     pub injection_mode: String,
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize)]
-#[serde(try_from = "bool", into = "bool")]
+#[derive(Deserialize)]
+#[serde(try_from = "bool")]
 pub struct Affirmed;
 impl TryFrom<bool> for Affirmed {
     type Error = &'static str;
@@ -168,13 +175,8 @@ impl TryFrom<bool> for Affirmed {
         }
     }
 }
-impl From<Affirmed> for bool {
-    fn from(_: Affirmed) -> Self {
-        true
-    }
-}
-#[derive(Clone, Copy, Serialize, Deserialize)]
-#[serde(try_from = "bool", into = "bool")]
+#[derive(Deserialize)]
+#[serde(try_from = "bool")]
 pub struct Denied;
 impl TryFrom<bool> for Denied {
     type Error = &'static str;
@@ -184,10 +186,5 @@ impl TryFrom<bool> for Denied {
         } else {
             Ok(Self)
         }
-    }
-}
-impl From<Denied> for bool {
-    fn from(_: Denied) -> Self {
-        false
     }
 }

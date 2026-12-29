@@ -38,30 +38,42 @@ its absence does not block the default audit.
    paths a classifier would miss. Select the affected cases in
    [references/review-surfaces.md](references/review-surfaces.md). Return `NOT_APPLICABLE` only
    after semantic inspection; a task name, filename or `condition` check alone is insufficient.
-2. **Anchor the review.** Record the base and candidate SHAs, worktree changes when included,
-   relevant policy and native checks. Preserve the exact diff and compare candidate state before
-   and after the audit. Store evidence outside the candidate and trusted policy roots. When policy
-   changes, assess it with the previously trusted instructions or evaluator and the user's explicit
-   contract; the proposed policy cannot authorize its own acceptance.
+2. **Anchor the review.** Record exact base, candidate and tree SHAs (never only a mutable branch
+   name), worktree changes when included, relevant policy and native checks. Keep distinct
+   revisions separate across PR head, squash commit and later destination heads. Preserve the exact
+   diff and compare candidate state before and after the audit. Store evidence outside the
+   candidate and trusted policy roots. When policy changes, assess it with the previously trusted
+   instructions or evaluator and the user's explicit contract; the proposed policy cannot authorize
+   its own acceptance.
 3. **Use an independent reviewer.** Delegate to a fresh context distinct from the author, supplying
    the diff, contract and raw evidence before author conclusions. Keep the candidate untouched and
    experiments in disposable copies. Record unknown host capabilities as unknown; require evidenced
    technical isolation only when an explicit security obligation requires it.
-4. **Exercise the claims.** For each changed mechanism record the claim, source, invocation path,
-   oracle, observed result, environment and evidence provenance. Account for every changed path,
-   grouping related paths where useful. Modified oracles and critical guarantees require a relevant
-   negative witness: the actual check rejects a representative fault, then passes after restoration.
-   Use native or existing checks; receipt validation cannot replace this observation.
-5. **Reuse only relevant evidence.** Compare source, oracle, configuration, dependencies, environment
-   and integration inputs before reusing CI or retained runs. Preserve their original provenance.
-   A cache hit, a SUCCESS badge or an empty discovery result does not demonstrate execution. Missing
-   essential evidence blocks an adequate verdict; document other limits with their consequences.
-6. **Return the bounded result.** Name the anchored candidate, changed mechanisms, commands and
-   results, required negative witnesses, findings and remaining limits. Return exactly one verdict
-   below. If inputs change, refresh their bindings and reassess affected evidence. For an explicitly
-   requested structured receipt, also follow `references/cli.md` and report its actual gate result.
-   A detected missing, stale or rejected required receipt returns `PROOF_WEAK`; claiming acceptance
-   on that invalid evidence instead is `PROOF_CIRCULAR`.
+4. **Exercise the claims.** For each changed mechanism record the claim, source, command,
+   invocation path (normal trigger, destination-branch entry point or manual override), evaluated
+   SHA actually resolved, oracle, whether the check actually ran, observed result, environment and
+   evidence provenance. Account for every changed path, grouping related paths where useful.
+   Modified oracles and critical guarantees require a relevant negative witness: the actual check
+   rejects a representative fault, then passes after restoration. Use native or existing checks;
+   receipt validation cannot replace this observation.
+5. **Reuse only relevant evidence.** Compare source, oracle, configuration, dependencies,
+   environment, operating conditions and integration inputs before reusing CI or retained runs.
+   Preserve original provenance (command, evaluated SHA and input comparison). A different commit
+   ID alone—such as a squash merge with an identical tree or an unrelated destination change—does
+   not invalidate equivalent check evidence, but pre-merge PR-head, manual-override or
+   local-substitute runs never prove destination-branch ref resolution, post-merge triggers,
+   relevant destination changes, later destination commits or missing runtime prerequisites.
+   A cache hit, a skipped job, a SUCCESS badge or an empty discovery result does not demonstrate
+   execution. Missing essential evidence blocks an adequate verdict; document other limits with
+   their consequences.
+6. **Return the bounded result.** Name the anchored revisions, what was verified on each revision
+   (command, evaluated SHA, relevant inputs, whether the check actually ran and carried-forward
+   provenance), changed mechanisms, required negative witnesses, findings, remaining limits and the
+   exact check to rerun whenever integrated inputs or operating conditions still need verification.
+   Return exactly one verdict below. If inputs change, refresh their bindings and reassess affected
+   evidence. For an explicitly requested structured receipt, also follow `references/cli.md` and
+   report its actual gate result. A detected missing, stale or rejected required receipt returns
+   `PROOF_WEAK`; claiming acceptance on that invalid evidence instead is `PROOF_CIRCULAR`.
 
 | Verdict          | Meaning                                                                                                              |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -80,6 +92,10 @@ its absence does not block the default audit.
   verify the actual invocation and relevant fault rejection.
 - **Reusing evidence after policy changes** — the old assessment no longer binds current inputs;
   preserve history and compare the changed policy independently.
+- **Projecting pre-merge overrides onto post-merge operation** — a PR-head run, manual command or
+  local substitute can pass while the destination entry point, trigger, stale local ref or runtime
+  prerequisite still fails or skips; separate carried-forward oracle evidence from post-merge
+  operating checks and name the exact check to rerun.
 
 ## Constraints
 

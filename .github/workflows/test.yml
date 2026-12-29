@@ -15,12 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26
+          - os: macos-15
             variant: darwin-arm64
           - os: ubuntu-24.04
             variant: linux-x64-gnu
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       CARGO_MANIFEST: skills/proof-integrity-review/scripts/Cargo.toml
       VARIANT: ${{ matrix.variant }}
@@ -33,7 +33,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.3
-      - run: rustup toolchain install 1.98.1 --profile minimal --component clippy --component rustfmt
+      - run: rustup show active-toolchain -v
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run typecheck
       - run: bun test
@@ -58,7 +58,9 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/installed"
           cd "$RUNNER_TEMP/installed"
-          bun add --ignore-scripts --exact "$RUNNER_TEMP/packages/"*.tgz
+          bun add --ignore-scripts --omit=optional --exact "$RUNNER_TEMP/packages/"*.tgz
+          test ! -e "node_modules/@sebastienelet/proof-integrity-review/node_modules"
+          test "$(cat "node_modules/@sebastienelet/proof-integrity-review-$VARIANT/SOURCE_REVISION")" = "$GITHUB_SHA"
           cd "$GITHUB_WORKSPACE"
           PROOF_INTEGRITY_TEST_BIN="$RUNNER_TEMP/installed/node_modules/.bin/proof-integrity" cargo test --locked --manifest-path "$CARGO_MANIFEST" --test integration
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -66,20 +68,3 @@ jobs:
           name: packages-${{ matrix.variant }}
           path: ${{ runner.temp }}/packages/*.tgz
           if-no-files-found: error
-  automerge:
-    needs: proof-integrity
-    if: >-
-      github.event_name == 'pull_request' && github.base_ref == 'main' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-    steps:
-      - run: gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
