@@ -4,9 +4,13 @@ use crate::{
     content,
     model::{Epoch, State, Subject, VERSION},
 };
-use std::{collections::BTreeSet, path::Path, process::Command};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    process::Command,
+};
 
-pub fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
+fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     let output = crate::process::capture(
         Command::new("git")
             .arg("--no-optional-locks")
@@ -26,7 +30,7 @@ pub fn git(root: &Path, args: &[&str]) -> Result<Vec<u8>> {
     }
     Ok(output.stdout)
 }
-pub fn text(root: &Path, args: &[&str]) -> Result<String> {
+fn text(root: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8(git(root, args)?)?
         .trim_end_matches('\n')
         .to_string())
@@ -42,9 +46,16 @@ fn names(bytes: &[u8]) -> Result<BTreeSet<String>> {
         })
         .collect()
 }
-pub fn paths(root: &Path, base: &str, head: &str, worktree: bool) -> Result<Vec<String>> {
-    let base = revision(root, base)?;
-    let head = revision(root, head)?;
+fn untracked(root: &Path) -> Result<Vec<String>> {
+    Ok(names(&git(
+        root,
+        &["ls-files", "--others", "--exclude-standard", "-z"],
+    )?)?
+    .into_iter()
+    .filter(|p| !content::excluded(p))
+    .collect())
+}
+fn diff_paths(root: &Path, base: &str, head: &str, worktree: bool) -> Result<Vec<String>> {
     let mut paths = names(&git(
         root,
         &[
@@ -68,20 +79,18 @@ pub fn paths(root: &Path, base: &str, head: &str, worktree: bool) -> Result<Vec<
                 "--no-textconv",
                 "--no-renames",
                 "-z",
-                &head,
+                head,
                 "--",
             ],
         )?)?);
-        paths.extend(
-            names(&git(
-                root,
-                &["ls-files", "--others", "--exclude-standard", "-z"],
-            )?)?
-            .into_iter()
-            .filter(|p| !content::excluded(p)),
-        );
+        paths.extend(untracked(root)?);
     }
     Ok(paths.into_iter().collect())
+}
+pub fn paths(root: &Path, base: &str, head: &str, worktree: bool) -> Result<Vec<String>> {
+    let base = revision(root, base)?;
+    let head = revision(root, head)?;
+    diff_paths(root, &base, &head, worktree)
 }
 fn revision(root: &Path, reference: &str) -> Result<String> {
     text(
@@ -130,26 +139,19 @@ fn inputs(root: &Path) -> Result<Vec<State>> {
         return Err("hidden index flags forbid a complete epoch".into());
     }
     let mut paths = names(&git(root, &["ls-files", "--cached", "-z"])?)?;
-    paths.extend(
-        names(&git(
-            root,
-            &["ls-files", "--others", "--exclude-standard", "-z"],
-        )?)?
-        .into_iter()
-        .filter(|p| !content::excluded(p)),
-    );
+    paths.extend(untracked(root)?);
     paths
         .into_iter()
         .map(|path| content::state(root, &path))
         .collect()
 }
-pub fn epoch(
+fn snapshot(
     repository: &Path,
     base: &str,
     head: &str,
     worktree: bool,
     policy_root: &Path,
-) -> Result<Epoch> {
+) -> Result<(Epoch, BTreeMap<String, String>)> {
     let root = Path::new(&text(repository, &["rev-parse", "--show-toplevel"])?).canonicalize()?;
     let repository = root.to_str().ok_or("non-UTF8 repository root")?.to_string();
     let base_sha = revision(&root, base)?;
@@ -157,7 +159,7 @@ pub fn epoch(
     if head_sha != revision(&root, "HEAD")? {
         return Err("candidate head must be checked out".into());
     }
-    let changed_paths = paths(&root, &base_sha, &head_sha, worktree)?;
+    let changed_paths = diff_paths(&root, &base_sha, &head_sha, worktree)?;
     let path_states = changed_paths
         .iter()
         .map(|path| {
@@ -199,17 +201,28 @@ pub fn epoch(
         path_states,
         input_states: inputs(&root)?,
     };
-    Ok(Epoch {
+    let policy = content::policy(policy_root)?;
+    let epoch = Epoch {
         schema_version: VERSION,
         repository,
         subject_digest: content::bound(&subject)?,
-        policy_digest: content::bound(&content::policy(policy_root)?)?,
+        policy_digest: content::bound(&policy)?,
         classifier: classify(&subject.changed_paths)?,
         subject,
-    })
+    };
+    Ok((epoch, policy))
 }
-pub fn current(record: &Epoch, policy_root: &Path) -> Result<()> {
-    let expected = epoch(
+pub fn epoch(
+    repository: &Path,
+    base: &str,
+    head: &str,
+    worktree: bool,
+    policy_root: &Path,
+) -> Result<Epoch> {
+    Ok(snapshot(repository, base, head, worktree, policy_root)?.0)
+}
+pub fn current(record: &Epoch, policy_root: &Path) -> Result<BTreeMap<String, String>> {
+    let (expected, policy) = snapshot(
         Path::new(&record.repository),
         &record.subject.base_ref,
         &record.subject.head_ref,
@@ -219,7 +232,7 @@ pub fn current(record: &Epoch, policy_root: &Path) -> Result<()> {
     if *record != expected {
         return Err("epoch no longer matches current repository or policy".into());
     }
-    Ok(())
+    Ok(policy)
 }
 
 fn dirty_digest(root: &Path) -> Result<String> {

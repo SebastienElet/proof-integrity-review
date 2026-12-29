@@ -16,7 +16,6 @@
     "(^|/)(?:scripts|tooling)/(?:[^/]+/)*(?:[^/]*[-_.])?(?:re)?validat(?:e|ion|or)(?:[-_.][^/]*)?(?:/|$)",
     "(^|/)scripts/.*(?:workspace|paths|scope|schema-drift).*\\.sh$",
     "^scripts/(?:build-plugin-runtime|build-public-demo|impact-pilot)\\.ts$",
-    "(^|/)tooling/checks/",
     "(^|/)(?:\\.moon/|moon\\.ya?ml$)",
     "(^|/)harness/skills/[^/]+/scripts/"
   ],

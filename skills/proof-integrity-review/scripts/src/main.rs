@@ -15,10 +15,11 @@ use std::{
     error::Error,
     fs,
     io::{self, Read, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
+const MAX_INPUT_BYTES: u64 = 32 * 1024 * 1024;
 
 #[derive(Parser)]
 #[command(
@@ -72,19 +73,22 @@ enum Operation {
         policy_root: PathBuf,
     },
 }
-fn read<T: DeserializeOwned>(path: &PathBuf) -> Result<T> {
+fn read_bytes(path: &Path) -> Result<Vec<u8>> {
     let metadata = fs::symlink_metadata(path)?;
-    if !metadata.is_file() || metadata.len() > 32 * 1024 * 1024 {
-        return Err("JSON input must be a regular file under 32MiB".into());
+    if !metadata.is_file() || metadata.len() > MAX_INPUT_BYTES {
+        return Err("input must be a regular file under 32MiB".into());
     }
     let mut bytes = Vec::new();
     fs::File::open(path)?
-        .take(32 * 1024 * 1024 + 1)
+        .take(MAX_INPUT_BYTES + 1)
         .read_to_end(&mut bytes)?;
-    if bytes.len() > 32 * 1024 * 1024 {
-        return Err("JSON input exceeds size limit".into());
+    if bytes.len() as u64 > MAX_INPUT_BYTES {
+        return Err("input exceeds size limit".into());
     }
-    let strict: json::StrictValue = serde_json::from_slice(&bytes)?;
+    Ok(bytes)
+}
+fn read<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    let strict: json::StrictValue = serde_json::from_slice(&read_bytes(path)?)?;
     Ok(serde_json::from_value(strict.0)?)
 }
 fn run(arguments: Arguments) -> Result<Value> {
@@ -93,7 +97,7 @@ fn run(arguments: Arguments) -> Result<Value> {
             let digest = if json {
                 content::bound(&read::<Value>(&file)?)?
             } else {
-                content::digest(&fs::read(file)?)
+                content::digest(&read_bytes(&file)?)
             };
             Ok(serde_json::json!({"digest": digest}))
         }
