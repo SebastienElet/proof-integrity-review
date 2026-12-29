@@ -1,0 +1,54 @@
+name: Dependabot automerge
+
+on:
+  workflow_run:
+    workflows: ["Proof Integrity tests"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  automerge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/test.yml' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Merge passing Dependabot pull request
+        run: |
+          set -euo pipefail
+          if [[ ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid head SHA: $HEAD_SHA" >&2
+            exit 1
+          fi
+          pr_numbers="$(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" |
+              jq -r \
+                --arg repo "$GITHUB_REPOSITORY" \
+                --arg branch "$HEAD_BRANCH" \
+                --arg sha "$HEAD_SHA" \
+                '.[] | select(
+                  .state == "open" and
+                  .draft == false and
+                  .user.login == "dependabot[bot]" and
+                  .base.ref == "main" and
+                  .base.repo.full_name == $repo and
+                  .head.repo.full_name == $repo and
+                  .head.ref == $branch and
+                  .head.sha == $sha
+                ) | .number'
+          )"
+          while IFS= read -r pr_number; do
+            [ -n "$pr_number" ] || continue
+            gh pr merge "$pr_number" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$HEAD_SHA"
+          done <<< "$pr_numbers"
