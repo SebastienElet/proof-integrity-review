@@ -4,18 +4,18 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const BASE: [&str; 3] = [
+const BASE: [&str; 3] = [
     "proof.trigger_coverage",
     "proof.epoch_binding",
     "proof.fail_closed",
 ];
-pub const AUTHORITY: [&str; 4] = [
+const AUTHORITY: [&str; 4] = [
     "authority.source_resolution",
     "authority.allowed_values",
     "authority.enforcement_coverage",
     "authority.citation_fidelity",
 ];
-pub const ORACLES: [&str; 2] = [
+const ORACLES: [&str; 2] = [
     "test_oracle.invocation_coverage",
     "test_oracle.defect_detection",
 ];
